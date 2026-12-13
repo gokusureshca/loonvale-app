@@ -17,8 +17,9 @@ jobs:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
           REPO: ${{ github.event.repository.name }}
         run: |
-          if [ -z "$GITLAB_TOKEN" ]; then echo "No GITLAB_TOKEN secret yet, skipping backup."; exit 0; fi
-          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/Goku.S/${REPO}.git"
+          TOKEN=$(printf '%s' "$GITLAB_TOKEN" | tr -d '[:space:]')
+          if [ -z "$TOKEN" ]; then echo "No GITLAB_TOKEN secret yet, skipping backup."; exit 0; fi
+          git remote add gitlab "https://oauth2:${TOKEN}@gitlab.com/Goku.S/${REPO}.git"
           for b in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin | grep -v '^HEAD$'); do
             git push gitlab "refs/remotes/origin/$b:refs/heads/$b"
           done
