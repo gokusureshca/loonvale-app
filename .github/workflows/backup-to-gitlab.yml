@@ -1,0 +1,25 @@
+# Copies every branch and tag of this repo to the same-named private project on GitLab
+# (gitlab.com/Goku.S/<repo name>) after every change. Needs one secret: GITLAB_TOKEN.
+name: Back up to GitLab
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push to GitLab
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then echo "No GITLAB_TOKEN secret yet, skipping backup."; exit 0; fi
+          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/Goku.S/${REPO}.git"
+          for b in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin | grep -v '^HEAD$'); do
+            git push gitlab "refs/remotes/origin/$b:refs/heads/$b"
+          done
+          git push gitlab --tags
